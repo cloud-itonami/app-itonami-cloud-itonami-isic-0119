@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-0119
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.othernonperennialcropgrowingops.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-0119")
+  (:iri-base "https://itonami.cloud/ns/other-non-perennial-crop-growing-ops#")
+
+  (class :other-non-perennial-crop-growing-ops/FieldPlot
+    (:extends [:kotoba/Resource])
+    (:implements [:other-non-perennial-crop-growing-ops/DomainGovernedArtifact])
+    (:primary-key :other-non-perennial-crop-growing-ops/entityId)
+    (:required [:other-non-perennial-crop-growing-ops/entityId :other-non-perennial-crop-growing-ops/plotId :other-non-perennial-crop-growing-ops/plotName :other-non-perennial-crop-growing-ops/areaHectares :other-non-perennial-crop-growing-ops/soilType :other-non-perennial-crop-growing-ops/registrationTimestamp :other-non-perennial-crop-growing-ops/isActive])
+    (:invariant "Every FieldPlot must be registered in the registry before any CropCycle can be initiated on it; unregistered plots are rejected.")
+    (:meaning "governor"))
+
+  (class :other-non-perennial-crop-growing-ops/CropCycle
+    (:extends [:kotoba/Resource])
+    (:implements [:other-non-perennial-crop-growing-ops/DomainGovernedArtifact])
+    (:primary-key :other-non-perennial-crop-growing-ops/entityId)
+    (:required [:other-non-perennial-crop-growing-ops/entityId :other-non-perennial-crop-growing-ops/cycleId :other-non-perennial-crop-growing-ops/cropType :other-non-perennial-crop-growing-ops/plantingDate :other-non-perennial-crop-growing-ops/expectedHarvestDate :other-non-perennial-crop-growing-ops/actualHarvestDate :other-non-perennial-crop-growing-ops/yieldQuantityKg])
+    (:invariant "A CropCycle transitions strictly through planned -> active -> harvested | failed; no backward transitions are permitted.")
+    (:meaning "phase-gate"))
+
+  (class :other-non-perennial-crop-growing-ops/FieldOperation
+    (:extends [:kotoba/Resource])
+    (:implements [:other-non-perennial-crop-growing-ops/DomainGovernedArtifact])
+    (:primary-key :other-non-perennial-crop-growing-ops/entityId)
+    (:required [:other-non-perennial-crop-growing-ops/entityId :other-non-perennial-crop-growing-ops/operationId :other-non-perennial-crop-growing-ops/operationType :other-non-perennial-crop-growing-ops/scheduledDate :other-non-perennial-crop-growing-ops/completedDate :other-non-perennial-crop-growing-ops/costEstimateYen :other-non-perennial-crop-growing-ops/actualCostYen])
+    (:invariant "Any FieldOperation with costEstimateYen exceeding the configured threshold must be escalated to the governor before scheduling.")
+    (:meaning "governor"))
+
+  (class :other-non-perennial-crop-growing-ops/SupplyProcurement
+    (:extends [:kotoba/Resource])
+    (:implements [:other-non-perennial-crop-growing-ops/DomainGovernedArtifact])
+    (:primary-key :other-non-perennial-crop-growing-ops/entityId)
+    (:required [:other-non-perennial-crop-growing-ops/entityId :other-non-perennial-crop-growing-ops/procurementId :other-non-perennial-crop-growing-ops/itemDescription :other-non-perennial-crop-growing-ops/quantity :other-non-perennial-crop-growing-ops/unitCostYen :other-non-perennial-crop-growing-ops/totalCostYen :other-non-perennial-crop-growing-ops/supplierName])
+    (:invariant "FieldOperations matching the closed-operation allowlist bypass governor review and proceed directly to commit.")
+    (:meaning "governor"))
+
+  (class :other-non-perennial-crop-growing-ops/GovernorDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:other-non-perennial-crop-growing-ops/DomainGovernedArtifact])
+    (:primary-key :other-non-perennial-crop-growing-ops/entityId)
+    (:required [:other-non-perennial-crop-growing-ops/entityId :other-non-perennial-crop-growing-ops/decisionId :other-non-perennial-crop-growing-ops/decisionOutcome :other-non-perennial-crop-growing-ops/rationale :other-non-perennial-crop-growing-ops/decisionTimestamp :other-non-perennial-crop-growing-ops/costThresholdExceeded :other-non-perennial-crop-growing-ops/closedOpAllowlistMatch])
+    (:invariant "Each AuditLedgerEntry.chainIndex must be exactly one greater than the previous entry; gaps or duplicates invalidate the chain.")
+    (:meaning "audit-ledger"))
+
+  (class :other-non-perennial-crop-growing-ops/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:other-non-perennial-crop-growing-ops/DomainGovernedArtifact])
+    (:primary-key :other-non-perennial-crop-growing-ops/entityId)
+    (:required [:other-non-perennial-crop-growing-ops/entityId :other-non-perennial-crop-growing-ops/entryId :other-non-perennial-crop-growing-ops/eventType :other-non-perennial-crop-growing-ops/actorIdentity :other-non-perennial-crop-growing-ops/eventTimestamp :other-non-perennial-crop-growing-ops/payloadHash :other-non-perennial-crop-growing-ops/chainIndex])
+    (:invariant "A SupplyProcurement cannot be marked delivered until its totalCostYen is within 110% of the original estimate, otherwise escalation is requi")
+    (:meaning "governor"))
+
+  (relation :other-non-perennial-crop-growing-ops/plotHasCropCycles
+    (:from :other-non-perennial-crop-growing-ops/FieldPlot)
+    (:to :other-non-perennial-crop-growing-ops/CropCycle)
+    (:foreign-key :other-non-perennial-crop-growing-ops/entityId))
+
+  (relation :other-non-perennial-crop-growing-ops/cropCycleHasOperations
+    (:from :other-non-perennial-crop-growing-ops/CropCycle)
+    (:to :other-non-perennial-crop-growing-ops/FieldOperation)
+    (:foreign-key :other-non-perennial-crop-growing-ops/entityId))
+
+  (relation :other-non-perennial-crop-growing-ops/fieldOperationRequiresProcurement
+    (:from :other-non-perennial-crop-growing-ops/FieldOperation)
+    (:to :other-non-perennial-crop-growing-ops/SupplyProcurement)
+    (:foreign-key :other-non-perennial-crop-growing-ops/entityId))
+
+  (relation :other-non-perennial-crop-growing-ops/fieldOperationGovernedBy
+    (:from :other-non-perennial-crop-growing-ops/FieldOperation)
+    (:to :other-non-perennial-crop-growing-ops/GovernorDecision)
+    (:foreign-key :other-non-perennial-crop-growing-ops/entityId))
+
+  (relation :other-non-perennial-crop-growing-ops/governorDecisionLoggedIn
+    (:from :other-non-perennial-crop-growing-ops/GovernorDecision)
+    (:to :other-non-perennial-crop-growing-ops/AuditLedgerEntry)
+    (:foreign-key :other-non-perennial-crop-growing-ops/entityId))
+
+  (action :other-non-perennial-crop-growing-ops/register-field-plot
+    (:target :other-non-perennial-crop-growing-ops/FieldPlot)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Register a new field plot in the growing operations system, validating area and soil type against the registry."))
+
+  (action :other-non-perennial-crop-growing-ops/initiate-crop-cycle
+    (:target :other-non-perennial-crop-growing-ops/CropCycle)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Start a new crop cycle on a registered field plot, setting planting date and expected harvest."))
+
+  (action :other-non-perennial-crop-growing-ops/schedule-field-operation
+    (:target :other-non-perennial-crop-growing-ops/FieldOperation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Schedule a field operation on a crop cycle, triggering the advise-govern-phase-gate pipeline."))
+
+  (action :other-non-perennial-crop-growing-ops/approve-governor-decision
+    (:target :other-non-perennial-crop-growing-ops/GovernorDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Human-in-the-loop approval of a governor decision that was escalated, allowing the operation to proceed."))
+
+  (action :other-non-perennial-crop-growing-ops/record-supply-delivery
+    (:target :other-non-perennial-crop-growing-ops/SupplyProcurement)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record the delivery of procured supplies, updating actual costs and closing the procurement."))
+
+  (action :other-non-perennial-crop-growing-ops/append-audit-entry
+    (:target :other-non-perennial-crop-growing-ops/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append a new immutable entry to the audit ledger, maintaining chain integrity."))
+
+)
